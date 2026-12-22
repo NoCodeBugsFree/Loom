@@ -228,10 +228,16 @@ extension LoomElementSource {
         let parameters = file.components.values.flatMap { $0.params.map { $0.0 } } + file.handlers.flatMap(\.params) + file.actionFunctions.values.flatMap(\.params)
         guard file.state.contains(where: { $0.0 == old }), !parameters.contains(old), !parameters.contains(new),
               !tokens.contains(where: { $0.kind == .ident(new) }) else { throw problem("Unknown state, shadowing or name conflict") }
+        let declaredNames = file.handlers.map(\.loc.offset) + file.meta.map(\.loc.offset)
+        let typeBodies = file.types.values.compactMap { type in
+            tokens.first { $0.loc.offset > type.loc.offset && $0.kind == .symbol("}") }.map { type.loc.offset..<$0.loc.offset }
+        }
         var changes = [(Range<Int>, String)]()
         for (index, token) in tokens.enumerated() {
             if try interpolation(token, refersTo: old) { throw problem("Rename would leave an interpolation unresolved") }
             guard index > 0, index + 1 < tokens.count, refers(to: old, tokens, at: index) else { continue }
+            let startsMember = [.symbol("{"), .symbol(",")].contains(tokens[index - 1].kind) && typeBodies.contains { $0.contains(token.loc.offset) }
+            if startsMember || declaredNames.contains(token.loc.offset) { continue }
             guard tokens[index + 1].kind != .symbol("=>"), tokens[index - 1].kind != .ident("let") else { throw problem("Shadowed binding") }
             changes.append((token.loc.offset..<token.end, new))
         }

@@ -184,7 +184,7 @@ public final class ModelSubmesh3D {
             }
             for i in 0 ..< count {
                 let l = simd_length(accum[i])
-                accum[i] = l > 1e-6 ? accum[i] / l : F3(0, 1, 0)
+                accum[i] = l > 1e-18 ? accum[i] / l : F3(0, 1, 0)
             }
             smoothNormals = accum
         }

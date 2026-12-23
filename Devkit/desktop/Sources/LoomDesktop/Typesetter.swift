@@ -623,7 +623,8 @@ final class Typesetter: TextMeasurer, LoomSpanTextLayout {
 
     func loomSpanTextSize(_ spans: Value, style s: Style, maxWidth: CGFloat, lineLimit: Int?) -> (size: CGSize, lines: Int)? {
         guard let laid = laid(spans, style: s, maxWidth: maxWidth, lineLimit: lineLimit) else { return (.zero, 0) }
-        return (laid.block.size, laid.block.lines)
+        guard let block = laid.block as? TextBlock, block.quotes.isEmpty, let width = block.widths.max() else { return (laid.block.size, laid.block.lines) }
+        return (CGSize(width: min(width, Double(maxWidth)), height: block.size.height), block.lines)
     }
 
     func richPlaced(_ spans: Value, style: FontSpec = .init(), ink: Ink, width: Double, lines: Int) -> Placed {
